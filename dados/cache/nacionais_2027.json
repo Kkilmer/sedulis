@@ -1,0 +1,86 @@
+[
+  {
+    "data": "2027-01-01",
+    "nome": "Confraternização mundial",
+    "tipo": "nacional",
+    "fonte": "BrasilAPI"
+  },
+  {
+    "data": "2027-02-08",
+    "nome": "Carnaval",
+    "tipo": "nacional",
+    "fonte": "BrasilAPI"
+  },
+  {
+    "data": "2027-02-09",
+    "nome": "Carnaval",
+    "tipo": "nacional",
+    "fonte": "BrasilAPI"
+  },
+  {
+    "data": "2027-03-26",
+    "nome": "Sexta-feira Santa",
+    "tipo": "nacional",
+    "fonte": "BrasilAPI"
+  },
+  {
+    "data": "2027-03-28",
+    "nome": "Páscoa",
+    "tipo": "nacional",
+    "fonte": "BrasilAPI"
+  },
+  {
+    "data": "2027-04-21",
+    "nome": "Tiradentes",
+    "tipo": "nacional",
+    "fonte": "BrasilAPI"
+  },
+  {
+    "data": "2027-05-01",
+    "nome": "Dia do trabalho",
+    "tipo": "nacional",
+    "fonte": "BrasilAPI"
+  },
+  {
+    "data": "2027-05-27",
+    "nome": "Corpus Christi",
+    "tipo": "nacional",
+    "fonte": "BrasilAPI"
+  },
+  {
+    "data": "2027-09-07",
+    "nome": "Independência do Brasil",
+    "tipo": "nacional",
+    "fonte": "BrasilAPI"
+  },
+  {
+    "data": "2027-10-12",
+    "nome": "Nossa Senhora Aparecida",
+    "tipo": "nacional",
+    "fonte": "BrasilAPI"
+  },
+  {
+    "data": "2027-11-02",
+    "nome": "Finados",
+    "tipo": "nacional",
+    "fonte": "BrasilAPI"
+  },
+  {
+    "data": "2027-11-15",
+    "nome": "Proclamação da República",
+    "tipo": "nacional",
+    "fonte": "BrasilAPI"
+  },
+  {
+    "data": "2027-11-20",
+    "nome": "Dia da consciência negra",
+    "tipo": "nacional",
+    "fonte": "BrasilAPI"
+  },
+  {
+    "data": "2027-12-25",
+    "nome": "Natal",
+    "tipo": "nacional",
+    "fonte": "BrasilAPI"
+  }
+]

@@ -1,0 +1,20 @@
+# Configuracao e dados locais (podem conter informacoes pessoais)
+config.json
+dados/logs/
+dados/relatorios/
+dados/perfil_firefox/
+*.log
+
+# Arquivos gerados e ambientes locais
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Pacotes de distribuicao
+*.zip
+
+# Arquivos Docker legados
+.dockerignore
+Dockerfile
+docker-compose.yml

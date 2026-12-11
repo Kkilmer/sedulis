@@ -1,0 +1,86 @@
+[
+  {
+    "data": "2026-01-01",
+    "nome": "Confraternização mundial",
+    "tipo": "nacional",
+    "fonte": "BrasilAPI"
+  },
+  {
+    "data": "2026-02-16",
+    "nome": "Carnaval",
+    "tipo": "nacional",
+    "fonte": "BrasilAPI"
+  },
+  {
+    "data": "2026-02-17",
+    "nome": "Carnaval",
+    "tipo": "nacional",
+    "fonte": "BrasilAPI"
+  },
+  {
+    "data": "2026-04-03",
+    "nome": "Sexta-feira Santa",
+    "tipo": "nacional",
+    "fonte": "BrasilAPI"
+  },
+  {
+    "data": "2026-04-05",
+    "nome": "Páscoa",
+    "tipo": "nacional",
+    "fonte": "BrasilAPI"
+  },
+  {
+    "data": "2026-04-21",
+    "nome": "Tiradentes",
+    "tipo": "nacional",
+    "fonte": "BrasilAPI"
+  },
+  {
+    "data": "2026-05-01",
+    "nome": "Dia do trabalho",
+    "tipo": "nacional",
+    "fonte": "BrasilAPI"
+  },
+  {
+    "data": "2026-06-04",
+    "nome": "Corpus Christi",
+    "tipo": "nacional",
+    "fonte": "BrasilAPI"
+  },
+  {
+    "data": "2026-09-07",
+    "nome": "Independência do Brasil",
+    "tipo": "nacional",
+    "fonte": "BrasilAPI"
+  },
+  {
+    "data": "2026-10-12",
+    "nome": "Nossa Senhora Aparecida",
+    "tipo": "nacional",
+    "fonte": "BrasilAPI"
+  },
+  {
+    "data": "2026-11-02",
+    "nome": "Finados",
+    "tipo": "nacional",
+    "fonte": "BrasilAPI"
+  },
+  {
+    "data": "2026-11-15",
+    "nome": "Proclamação da República",
+    "tipo": "nacional",
+    "fonte": "BrasilAPI"
+  },
+  {
+    "data": "2026-11-20",
+    "nome": "Dia da consciência negra",
+    "tipo": "nacional",
+    "fonte": "BrasilAPI"
+  },
+  {
+    "data": "2026-12-25",
+    "nome": "Natal",
+    "tipo": "nacional",
+    "fonte": "BrasilAPI"
+  }
+]

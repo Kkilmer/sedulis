@@ -1,0 +1,18 @@
+[
+  {
+    "data": "2026-12-07",
+    "nome": "Ponto facultativo estadual — véspera de Nossa Senhora da Conceição",
+    "tipo": "ponto_facultativo",
+    "fonte": "Decreto do Governo da Paraíba (comunicado de 02/12/2026)",
+    "confirmado": true,
+    "link": "https://paraiba.pb.gov.br/"
+  },
+  {
+    "data": "2026-12-08",
+    "nome": "Ponto facultativo estadual — dia de Nossa Senhora da Conceição",
+    "tipo": "ponto_facultativo",
+    "fonte": "Decreto do Governo da Paraíba (comunicado de 02/12/2026)",
+    "confirmado": true,
+    "link": "https://paraiba.pb.gov.br/"
+  }
+]
