@@ -29,6 +29,7 @@ import feriados
 from feriados import DADOS, MESES
 
 NOTICIAS_ARQUIVO = DADOS / "noticias_pf.json"
+CONSULTAS_ARQUIVO = DADOS / "consulta_pf.json"
 
 GOOGLE_NEWS = (
     "https://news.google.com/rss/search?q=%22ponto+facultativo%22+Para%C3%ADba"
@@ -42,7 +43,7 @@ GOOGLE_NEWS_ESTADUAL = (
 # Busca limitada a canais oficiais do Estado e ao Diário Oficial A União.
 GOOGLE_NEWS_OFICIAL = (
     "https://news.google.com/rss/search?q=%22ponto+facultativo%22+"
-    "(site%3Aparaiba.pb.gov.br+OR+site%3Aauniao.pb.gov.br)"
+    "(site%3Aparaiba.pb.gov.br+OR+site%3Aauniao.pb.gov.br+OR+site%3Adonavera.pb.gov.br)"
     "&hl=pt-BR&gl=BR&ceid=BR:pt-419"
 )
 CABECALHOS = {"User-Agent": "CalendarioPB/1.0 (uso pessoal)"}
@@ -417,6 +418,87 @@ def atualizar_noticias(limite: int = 60) -> tuple[int, list[dict]]:
     return novas, lista
 
 
+def ultima_consulta_manual() -> dict | None:
+    """Retorna o resultado persistido da consulta manual mais recente."""
+    import json
+
+    if not CONSULTAS_ARQUIVO.exists():
+        return None
+    try:
+        dados = json.loads(CONSULTAS_ARQUIVO.read_text(encoding="utf-8"))
+        return dados if isinstance(dados, dict) else None
+    except Exception:
+        return None
+
+
+def _salvar_consulta_manual(resultado: dict) -> None:
+    import json
+
+    DADOS.mkdir(parents=True, exist_ok=True)
+    CONSULTAS_ARQUIVO.write_text(
+        json.dumps(resultado, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+
+
+def consultar_web_pf() -> dict:
+    """Consulta notícias e canais oficiais e registra o resultado para o painel."""
+    consultado_em = dt.datetime.now().astimezone().isoformat(timespec="seconds")
+    try:
+        novas, noticias = atualizar_noticias()
+    except Exception as exc:
+        resultado = {
+            "ok": False,
+            "consultado_em": consultado_em,
+            "erro": str(exc),
+            "resultados": [],
+            "pontos_confirmados": [],
+        }
+        _salvar_consulta_manual(resultado)
+        return resultado
+
+    relevantes = []
+    for noticia in noticias:
+        titulo = noticia.get("titulo") or ""
+        if not RE_PF.search(titulo):
+            continue
+        relevantes.append({
+            "titulo": titulo,
+            "fonte": noticia.get("fonte") or "Notícia",
+            "fonte_url": noticia.get("fonte_url") or "",
+            "link": noticia.get("link") or "",
+            "publicado": noticia.get("publicado"),
+            "datas": sugerir_datas(titulo, noticia.get("publicado")),
+            "status": noticia.get("status") or "novo",
+        })
+    relevantes.sort(
+        key=lambda item: (
+            _fonte_oficial(item.get("fonte_url") or ""),
+            item.get("publicado") or "",
+        ),
+        reverse=True,
+    )
+
+    hoje = dt.date.today()
+    confirmados = [
+        item for item in feriados.carregar_pontos_facultativos()
+        if item.get("confirmado", True)
+        and item.get("tipo", "ponto_facultativo") == "ponto_facultativo"
+        and item.get("data", "") >= hoje.isoformat()
+    ]
+    confirmados.sort(key=lambda item: item.get("data", ""))
+    resultado = {
+        "ok": True,
+        "consultado_em": consultado_em,
+        "noticias_novas": novas,
+        "total_relevantes": len(relevantes),
+        "resultados": relevantes[:20],
+        "pontos_confirmados": confirmados,
+        "avisos": list(ULTIMOS_ERROS_BUSCA),
+    }
+    _salvar_consulta_manual(resultado)
+    return resultado
+
+
 def marcar_status(noticia_id: str, status: str) -> None:
     """status: 'novo' | 'confirmado' | 'descartado'."""
     lista = carregar_noticias()
@@ -440,6 +522,8 @@ def _fonte_oficial(fonte_url: str) -> bool:
         or dominio.endswith(".paraiba.pb.gov.br")
         or dominio == "auniao.pb.gov.br"
         or dominio.endswith(".auniao.pb.gov.br")
+        or dominio == "donavera.pb.gov.br"
+        or dominio.endswith(".donavera.pb.gov.br")
     )
 
 

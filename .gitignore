@@ -2,8 +2,15 @@
 config.json
 dados/logs/
 dados/relatorios/
+dados/consulta_pf.json
 dados/perfil_firefox/
 *.log
+
+# Dados gerados localmente (cada usuario mantem os seus;
+# dados/pontos_facultativos.base.json e o ponto de partida versionado)
+dados/cache/
+dados/noticias_pf.json
+dados/pontos_facultativos.json
 
 # Arquivos gerados e ambientes locais
 __pycache__/

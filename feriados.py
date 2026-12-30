@@ -20,6 +20,7 @@ BASE = Path(__file__).resolve().parent
 DADOS = BASE / "dados"
 CACHE = DADOS / "cache"
 PF_ARQUIVO = DADOS / "pontos_facultativos.json"
+PF_BASE = DADOS / "pontos_facultativos.base.json"
 
 for _pasta in (DADOS, CACHE):
     _pasta.mkdir(parents=True, exist_ok=True)
@@ -117,8 +118,11 @@ def feriados_paraiba(ano: int) -> list[dict]:
 
 def carregar_pontos_facultativos() -> list[dict]:
     if not PF_ARQUIVO.exists():
-        PF_ARQUIVO.write_text("[]", encoding="utf-8")
-        return []
+        origem = PF_BASE if PF_BASE.exists() else None
+        PF_ARQUIVO.write_text(
+            origem.read_text(encoding="utf-8") if origem else "[]",
+            encoding="utf-8",
+        )
     try:
         dados = json.loads(PF_ARQUIVO.read_text(encoding="utf-8"))
         return dados if isinstance(dados, list) else []

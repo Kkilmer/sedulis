@@ -24,6 +24,10 @@ Na primeira abertura, o sistema cria `config.json` com valores iniciais seguros.
 
 Mantenha a janela do terminal aberta enquanto estiver usando o painel. Fechar essa janela encerra o servidor web. O modo automático instala uma tarefa diária no Agendador de Tarefas do Windows; o modo manual permite solicitar a criação das tarefas pelo painel.
 
+### Conferir pontos facultativos antes de agendar
+
+No menu **Operação → Consulta PF na web**, clique em **Consultar agora** para atualizar as notícias e fontes oficiais acompanhadas pelo sistema. A tela mostra quando a última consulta foi feita, as notícias encontradas e as datas oficiais já incluídas no calendário. Também há um atalho para pesquisar diretamente no repositório oficial do DOE-PB. Essa consulta não cria nem altera tarefas.
+
 Para iniciar pelo terminal, execute `py ui_server.py` na pasta do projeto. Para verificar feriados e pontos facultativos manualmente:
 
 ```powershell

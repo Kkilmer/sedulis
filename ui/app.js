@@ -35,6 +35,7 @@
     rotina: 'Rotina',
     ponto: 'Ponto',
     config: 'Configurações',
+    consulta: 'Consulta na web',
   }
 
   const agora = new Date()
@@ -45,6 +46,7 @@
     eventos: [],
     status: null,
     historico: null,
+    consultaPF: null,
     historicoPaginas: {
       ponto: { pagina: 0, tamanho: 5 },
       rotina: { pagina: 0, tamanho: 5 },
@@ -269,6 +271,7 @@
       itens: [
         { page: 'overview', icon: '▦', texto: 'Visão geral' },
         { page: 'calendario', icon: '▤', texto: 'Calendário' },
+        { page: 'consulta', icon: '⌕', texto: 'Consulta PF na web' },
         { page: 'rotina', icon: '◈', texto: 'Rotina' },
         { page: 'ponto', icon: '↪', texto: 'Ponto' },
       ],
@@ -391,10 +394,11 @@
   }
 
   // ------------------------------------------------------------ calendário
-  function garantirEventosAno(ano) {
-    if (!ano || state.eventosAno[ano] || state.carregandoAno[ano]) return
+  function garantirEventosAno(ano, atualizar) {
+    if (!ano) return
+    if (!atualizar && (state.eventosAno[ano] || state.carregandoAno[ano])) return
     state.carregandoAno[ano] = true
-    api('/api/calendario/eventos?ano=' + ano)
+    api('/api/calendario/eventos?ano=' + ano + (atualizar ? '&atualizar=1' : ''))
       .then(function (r) {
         state.eventosAno[ano] = (r && r.eventos) || []
       })
@@ -771,6 +775,59 @@
       '</div>'
   }
 
+  function paginaConsultaPF() {
+    const registro = state.consultaPF || {}
+    const consulta = registro.consulta || null
+    const resultados = (consulta && consulta.resultados) || []
+    const confirmados = (registro.pontos || (consulta && consulta.pontos_confirmados) || []).filter(function (item) {
+      return item.confirmado !== false && item.tipo === 'ponto_facultativo' && item.data >= dataHojeISO()
+    })
+    const quando = consulta && consulta.consultado_em
+      ? new Date(consulta.consultado_em).toLocaleString('pt-BR')
+      : 'Ainda não consultado'
+    const listaResultados = resultados.length
+      ? '<ul class="ks-pf-results">' + resultados.map(function (item) {
+        const datas = (item.datas || []).map(dataBR).join(', ')
+        const url = /^https?:\/\//i.test(item.link || '') ? item.link : ''
+        return '<li class="ks-pf-result"><p class="ks-pf-result-title"><strong>' + (url
+          ? '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(item.titulo) + '</a>'
+          : esc(item.titulo)) + '</strong></p><small class="ks-pf-result-meta">' + esc(item.fonte || 'Fonte não identificada') +
+          (item.publicado ? ' · publicado em ' + dataBR(item.publicado) : '') +
+          (datas ? ' · possível data: ' + esc(datas) : '') + '</small></li>'
+      }).join('') + '</ul>'
+      : '<p class="ks-pf-empty">' + (consulta
+        ? 'Nenhuma notícia recente sobre ponto facultativo foi encontrada nas fontes consultadas.'
+        : 'Faça uma consulta para verificar notícias novas antes de agendar a rotina.') + '</p>'
+    const listaConfirmados = confirmados.length
+      ? '<div class="kx-table-wrap"><table class="kx-table"><thead><tr><th>Data</th><th>Ponto facultativo confirmado</th><th>Origem</th></tr></thead><tbody>' +
+        confirmados.map(function (item) {
+          const url = /^https?:\/\//i.test(item.link || '') ? item.link : ''
+          return '<tr><td>' + dataBR(item.data) + '</td><td>' + esc(item.nome) + '</td><td>' + (url
+            ? '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(item.fonte || 'Abrir fonte oficial') + '</a>'
+            : esc(item.fonte || 'Fonte não informada')) + '</td></tr>'
+        }).join('') + '</tbody></table></div>'
+      : '<p class="ks-pf-empty">Nenhum ponto facultativo confirmado futuro no calendário.</p>'
+
+    return '<div class="kx-page-heading"><div><p class="kx-kicker">Operação</p><h1>Consulta de pontos facultativos</h1>' +
+      '<p>Busque publicações recentes e confirme quais datas já estão no calendário.</p></div>' +
+      '<div class="ks-actions"><a class="kx-button kx-button-secondary" href="https://donavera.pb.gov.br/consulta/" target="_blank" rel="noopener noreferrer">Pesquisar no DOE-PB ↗</a>' +
+      '<button class="kx-button kx-button-primary" data-action="consultar-pf">⌕ Buscar atualizações</button></div></div>' +
+      alerta() +
+      '<div class="kx-alert kx-alert-info" style="margin-bottom:16px"><div><strong>Busca sem efeito no agendamento</strong>' +
+      '<p>Atualiza notícias e registros oficiais. As tarefas só mudam quando você solicita o agendamento.</p></div></div>' +
+      '<div class="kx-grid kx-grid-3" style="margin-bottom:16px">' +
+      stat('Última busca', quando, consulta && consulta.ok ? 'Consulta concluída' : (consulta && consulta.erro ? 'A busca encontrou um erro' : 'Ainda não consultado')) +
+      stat('Resultados sobre ponto facultativo', consulta ? (consulta.total_relevantes || 0) : '—', consulta ? ((consulta.noticias_novas || 0) + ' publicação(ões) nova(s)') : 'Aguardando consulta') +
+      stat('Datas confirmadas no calendário', confirmados.length, 'Pontos facultativos futuros') +
+      '</div>' +
+      (consulta && consulta.erro ? '<div class="kx-alert kx-alert-danger" style="margin-bottom:16px"><div><strong>Não foi possível concluir a consulta</strong><p>' + esc(consulta.erro) + '</p></div></div>' : '') +
+      (consulta && consulta.avisos && consulta.avisos.length ? '<div class="kx-alert kx-alert-info" style="margin-bottom:16px"><div><strong>Algumas fontes não responderam</strong><p>' + esc(consulta.avisos.join(' · ')) + '</p></div></div>' : '') +
+      '<div class="kx-card"><div class="kx-card-head"><div><h2>Publicações encontradas</h2><p>Abra a fonte para conferir o ato e as datas indicadas.</p></div>' +
+      '<span class="kx-badge kx-badge-info">' + resultados.length + ' resultado(s)</span></div><div class="kx-card-body">' + listaResultados + '</div></div>' +
+      '<div class="kx-card" style="margin-top:16px"><div class="kx-card-head"><div><h2>Datas confirmadas no calendário</h2><p>Estas datas serão consideradas pela rotina ao verificar feriados.</p></div>' +
+      '<span class="kx-badge kx-badge-warn">' + confirmados.length + ' data(s)</span></div><div class="kx-card-body" style="padding:' + (confirmados.length ? '0' : '8px') + '">' + listaConfirmados + '</div></div>'
+  }
+
   function paginaRotina() {
     const r = (state.cfg && state.cfg.rotina) || {}
     const janelas = r.janelas || []
@@ -906,6 +963,7 @@
   const PAGES = {
     overview: paginaOverview,
     calendario: paginaCalendario,
+    consulta: paginaConsultaPF,
     rotina: paginaRotina,
     ponto: paginaPonto,
     config: paginaConfig,
@@ -941,14 +999,15 @@
   }
 
   // ---------------------------------------------------------------- dados
-  async function buscarDados() {
+  async function buscarDados(atualizarCalendario) {
     const respostas = await Promise.all([
       api('/api/config'),
       api('/api/calendario/hoje'),
-      api('/api/calendario/proximos'),
+      api('/api/calendario/proximos' + (atualizarCalendario ? '?atualizar=1' : '')),
       api('/api/rotina/status').catch(function () { return null }),
       api('/api/health').catch(function () { return null }),
       api('/api/historico').catch(function () { return null }),
+      api('/api/pf/consulta-web').catch(function () { return null }),
     ])
     const cfg = respostas[0]
     if (!cfg || typeof cfg !== 'object') throw new Error('Configuração inválida.')
@@ -958,6 +1017,12 @@
     state.status = respostas[3]
     state.sistema = respostas[4]
     state.historico = respostas[5]
+    if (respostas[6]) {
+      state.consultaPF = {
+        consulta: respostas[6].ultima_consulta || null,
+        pontos: respostas[6].pontos || [],
+      }
+    }
   }
 
   async function carregar() {
@@ -977,9 +1042,19 @@
     state.busy = true
     state.msg = null
     render()
+    const atualizarCal = state.page === 'calendario' || state.page === 'overview'
     try {
-      await buscarDados()
-      state.msg = { type: 'ok', text: 'Dados recarregados.' }
+      await buscarDados(atualizarCal)
+      if (atualizarCal && state.calAno) {
+        delete state.eventosAno[state.calAno]
+        garantirEventosAno(state.calAno, true)
+      }
+      state.msg = {
+        type: 'ok',
+        text: atualizarCal
+          ? 'Calendário atualizado nas fontes e dados recarregados.'
+          : 'Dados recarregados.',
+      }
     } catch (erro) {
       state.msg = { type: 'err', text: erro.message || String(erro) }
     }
@@ -1089,6 +1164,19 @@
     const acao = elementoAcao.dataset.action
 
     if (acao === 'recarregar') { recarregar(); return }
+    if (acao === 'consultar-pf') {
+      executar(async function () {
+        const resultado = await api('/api/pf/consultar-web', { method: 'POST', body: '{}' })
+        state.consultaPF = {
+          consulta: resultado,
+          pontos: resultado.pontos_confirmados || [],
+        }
+        return resultado.ok
+          ? { type: 'ok', text: 'Consulta concluída. Confira os resultados e as datas oficiais antes de agendar.' }
+          : { type: 'err', text: resultado.erro || 'Não foi possível consultar as fontes na web.' }
+      })
+      return
+    }
     if (acao === 'salvar') { salvarConfig(); return }
     if (acao === 'auto-ativar' || acao === 'auto-desativar') {
       const ativar = acao === 'auto-ativar'

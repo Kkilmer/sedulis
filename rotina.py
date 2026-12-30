@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import csv
 import datetime as dt
+import os
 import random
 import subprocess
 import sys
@@ -85,7 +86,28 @@ def _atualizar_fontes_calendario(log_file: Path, hoje: dt.date) -> None:
 
 
 def _run(cmd: list[str]) -> subprocess.CompletedProcess:
-    return subprocess.run(cmd, capture_output=True, text=True)
+    # schtasks/PowerShell emitem no codepage do console; errors='replace'
+    # evita que um caractere acentuado derrube a leitura da mensagem de erro.
+    return subprocess.run(
+        cmd, capture_output=True, text=True,
+        encoding="cp1252", errors="replace",
+    )
+
+
+def _schtasks(args: list[str]) -> subprocess.CompletedProcess:
+    """Chama schtasks pelo caminho absoluto, sem depender do PATH do processo."""
+    system_root = os.environ.get("SystemRoot", r"C:\Windows")
+    exe = Path(system_root) / "System32" / "schtasks.exe"
+    return _run([str(exe)] + args)
+
+
+def _detalhe_erro(resultado: subprocess.CompletedProcess, fallback: str) -> str:
+    """Mensagem de erro com código de saída e saída real do comando."""
+    texto = " ".join((resultado.stderr or resultado.stdout or "").split())
+    base = f"{fallback} (código {resultado.returncode})"
+    if texto:
+        return f"{base}: {texto}"
+    return base + ". Sem mensagem do Windows; reinicie o painel com iniciar_ui.bat e tente novamente."
 
 
 def _tarefa_nome(prefixo: str, dia_sc: str, sufixo: str) -> str:
@@ -96,7 +118,7 @@ def _remover_tarefas(prefixo: str) -> None:
     for dia in DIAS_SC.keys():
         # remove janelas comuns (0800/1200/1330/1630) e tamb�m qualquer sufixo conhecido
         for sufixo in ("0800", "1200", "1330", "1630"):
-            _run(["schtasks", "/delete", "/tn", _tarefa_nome(prefixo, dia, sufixo), "/f"])
+            _schtasks(["/delete", "/tn", _tarefa_nome(prefixo, dia, sufixo), "/f"])
 
 
 def _dia_configurado(cfg: dict, hoje: dt.date) -> bool:
@@ -368,15 +390,12 @@ def status_hoje(cfg: dict | None = None) -> dict:
         )
         return resposta
 
-    gerador = _run(["schtasks", "/Query", "/TN", resposta["automatico_nome"], "/FO", "CSV", "/NH"])
+    gerador = _schtasks(["/Query", "/TN", resposta["automatico_nome"], "/FO", "CSV", "/NH"])
     resposta["automatico_ativo"] = gerador.returncode == 0
 
-    r = _run(["schtasks", "/Query", "/FO", "CSV"])
+    r = _schtasks(["/Query", "/FO", "CSV"])
     if r.returncode != 0:
-        resposta["observacao"] = (
-            "Não foi possível consultar o Agendador de Tarefas: "
-            + (r.stderr or r.stdout or "erro desconhecido").strip()
-        )
+        resposta["observacao"] = _detalhe_erro(r, "Não foi possível consultar o Agendador de Tarefas")
         return resposta
 
     try:
@@ -418,11 +437,11 @@ def configurar_agendamento_automatico(ativar: bool, hora: str | None = None) -> 
     nome_tarefa = f"{prefixo}_GERADOR_DIARIO"
 
     if not ativar:
-        consulta = _run(["schtasks", "/Query", "/TN", nome_tarefa])
+        consulta = _schtasks(["/Query", "/TN", nome_tarefa])
         if consulta.returncode == 0:
-            removida = _run(["schtasks", "/Delete", "/TN", nome_tarefa, "/F"])
+            removida = _schtasks(["/Delete", "/TN", nome_tarefa, "/F"])
             if removida.returncode != 0:
-                return {"ok": False, "error": (removida.stderr or removida.stdout or "Não foi possível remover o job.").strip()}
+                return {"ok": False, "error": _detalhe_erro(removida, "Não foi possível remover o job automático")}
         rotina_cfg["modo_agendamento"] = "manual"
         rotina_cfg["agendamento_automatico_ativo"] = False
         config.salvar(cfg)
@@ -436,12 +455,12 @@ def configurar_agendamento_automatico(ativar: bool, hora: str | None = None) -> 
 
     script = BASE / "rotina.py"
     comando = f'"{sys.executable}" "{script}" agendar-hoje'
-    criado = _run([
-        "schtasks", "/Create", "/TN", nome_tarefa,
+    criado = _schtasks([
+        "/Create", "/TN", nome_tarefa,
         "/TR", comando, "/SC", "DAILY", "/ST", horario, "/F",
     ])
     if criado.returncode != 0:
-        return {"ok": False, "error": (criado.stderr or criado.stdout or "Não foi possível criar o job automático.").strip()}
+        return {"ok": False, "error": _detalhe_erro(criado, "Não foi possível criar o job automático")}
 
     # Tenta executar o job mesmo se o horário diário passar enquanto o PC
     # estiver desligado ou reiniciando. O Windows não liga um PC desligado,
@@ -451,14 +470,12 @@ def configurar_agendamento_automatico(ativar: bool, hora: str | None = None) -> 
         f"$settings = New-ScheduledTaskSettingsSet -StartWhenAvailable; "
         f"Set-ScheduledTask -TaskName '{nome_ps}' -Settings $settings | Out-Null"
     )
-    configurada = subprocess.run(
-        ["powershell.exe", "-NoProfile", "-Command", ajustar_configuracao],
-        capture_output=True, text=True,
+    configurada = _run(
+        ["powershell.exe", "-NoProfile", "-Command", ajustar_configuracao]
     )
     if configurada.returncode != 0:
-        _run(["schtasks", "/Delete", "/TN", nome_tarefa, "/F"])
-        detalhe = (configurada.stderr or configurada.stdout or "Falha ao configurar a retomada após horário perdido.").strip()
-        return {"ok": False, "error": detalhe}
+        _schtasks(["/Delete", "/TN", nome_tarefa, "/F"])
+        return {"ok": False, "error": _detalhe_erro(configurada, "Falha ao configurar a retomada após horário perdido")}
 
     rotina_cfg["modo_agendamento"] = "automatico"
     rotina_cfg["agendamento_automatico_ativo"] = True
@@ -549,10 +566,10 @@ def agendar_hoje() -> int:
             continue
         hora_exec = alvo.strftime("%H:%M")
         tn = _tarefa_nome(prefixo, dia_sc, nome)
-        r = _run(["schtasks", "/create", "/tn", tn, "/tr", programa, "/sc", "ONCE", "/st", hora_exec, "/f"])
+        r = _schtasks(["/create", "/tn", tn, "/tr", programa, "/sc", "ONCE", "/st", hora_exec, "/f"])
         if r.returncode != 0:
-            detalhe = (r.stdout or r.stderr or "").strip()
-            _log(log_file, f"[ERRO] Falha ao criar {tn} horario={hora_exec} delta={delta}min :: {detalhe}")
+            detalhe = _detalhe_erro(r, "Falha ao criar tarefa")
+            _log(log_file, f"[ERRO] {tn} horario={hora_exec} delta={delta}min :: {detalhe}")
         else:
             _log(log_file, f"[OK] {tn} horario={hora_exec} delta={delta}min")
 

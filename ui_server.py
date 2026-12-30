@@ -118,7 +118,14 @@ class Handler(BaseHTTPRequestHandler):
                 )
             except Exception as exc:
                 return _json(self, 500, {"ok": False, "error": str(exc)})
+        if path == "/api/pf/consulta-web":
+            return _json(self, 200, {
+                "ultima_consulta": fontes.ultima_consulta_manual(),
+                "pontos": feriados.carregar_pontos_facultativos(),
+            })
         if path == "/api/calendario/proximos":
+            consulta = parse_qs(urlparse(self.path).query)
+            atualizar = (consulta.get("atualizar") or ["0"])[0] in ("1", "true", "sim")
             hoje = dt.date.today()
             anos = [hoje.year]
             if hoje.month >= 10:
@@ -126,7 +133,7 @@ class Handler(BaseHTTPRequestHandler):
             eventos = []
             for ano in anos:
                 try:
-                    eventos.extend(feriados.coletar_eventos(ano, atualizar=False))
+                    eventos.extend(feriados.coletar_eventos(ano, atualizar=atualizar))
                 except Exception:
                     pass
             # dedup entre anos
@@ -146,8 +153,9 @@ class Handler(BaseHTTPRequestHandler):
                 ano = int((consulta.get("ano") or [dt.date.today().year])[0])
             except (TypeError, ValueError):
                 ano = dt.date.today().year
+            atualizar = (consulta.get("atualizar") or ["0"])[0] in ("1", "true", "sim")
             try:
-                eventos = feriados.coletar_eventos(ano, atualizar=False)
+                eventos = feriados.coletar_eventos(ano, atualizar=atualizar)
             except Exception:
                 eventos = []
             saida = []
@@ -365,6 +373,10 @@ class Handler(BaseHTTPRequestHandler):
                 })
             except Exception as exc:
                 return _json(self, 500, {"ok": False, "error": str(exc)})
+
+        if path == "/api/pf/consultar-web":
+            resultado = fontes.consultar_web_pf()
+            return _json(self, 200, resultado)
 
         return _json(self, 404, {"ok": False, "error": "not found"})
 

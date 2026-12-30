@@ -1,0 +1,34 @@
+[
+  {
+    "data": "2026-12-07",
+    "nome": "Ponto facultativo estadual — véspera de Nossa Senhora da Conceição",
+    "tipo": "ponto_facultativo",
+    "fonte": "Decreto do Governo da Paraíba (comunicado de 02/12/2026)",
+    "confirmado": true,
+    "link": "https://paraiba.pb.gov.br/"
+  },
+  {
+    "data": "2026-12-08",
+    "nome": "Ponto facultativo estadual — dia de Nossa Senhora da Conceição",
+    "tipo": "ponto_facultativo",
+    "fonte": "Decreto do Governo da Paraíba (comunicado de 02/12/2026)",
+    "confirmado": true,
+    "link": "https://paraiba.pb.gov.br/"
+  },
+  {
+    "data": "2026-12-24",
+    "nome": "Ponto facultativo estadual — Portaria nº 902/2026/SEAD",
+    "tipo": "ponto_facultativo",
+    "fonte": "Portaria nº 902/2026/SEAD, DOE-PB de 19/12/2026, p. 20",
+    "confirmado": true,
+    "link": "https://donavera.pb.gov.br/diario/download/2026-12-19/"
+  },
+  {
+    "data": "2026-12-31",
+    "nome": "Ponto facultativo estadual — Portaria nº 902/2026/SEAD",
+    "tipo": "ponto_facultativo",
+    "fonte": "Portaria nº 902/2026/SEAD, DOE-PB de 19/12/2026, p. 20",
+    "confirmado": true,
+    "link": "https://donavera.pb.gov.br/diario/download/2026-12-19/"
+  }
+]
